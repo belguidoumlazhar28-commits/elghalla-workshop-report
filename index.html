@@ -167,7 +167,7 @@
             <button class="remove" type="button" aria-label="حذف الطلبية" onclick="orders.splice(${index},1);renderEditors();renderCard();save()">×</button>
             <input class="wide-input" aria-label="المواصفات" placeholder="المواصفات / القياس" value="${esc(item.specs)}" oninput="orders[${index}].specs=this.value;renderCard();save()">
             <input aria-label="الكمية المطلوبة" placeholder="الكمية المطلوبة" value="${esc(item.required)}" oninput="orders[${index}].required=this.value;renderCard();save()">
-            <input aria-label="عدد الباليات" placeholder="الباليات المطلوبة" value="${esc(item.pallets)}" oninput="orders[${index}].pallets=this.value;renderCard();save()">
+            <input aria-label="عدد الباليطات" placeholder="الباليطات المطلوبة" value="${esc(item.pallets)}" oninput="orders[${index}].pallets=this.value;renderCard();save()">
             <input class="wide-input" aria-label="الكمية المنتجة" placeholder="الكمية المنتجة" value="${esc(item.produced)}" oninput="orders[${index}].produced=this.value;renderCard();save()">
           </div>
         </div>`).join("");
@@ -197,7 +197,7 @@
           <div class="section">الآلات العاملة</div>
           <table><thead><tr><th>الآلة / الخط</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>${machineRows}</tbody></table>
           <div class="section">الإنتاج والطلبيات</div>
-          <table><thead><tr><th>الآلة</th><th>المنتج</th><th>المواصفات</th><th>الكمية المطلوبة</th><th>الباليات</th><th>الكمية المنتجة</th></tr></thead><tbody>${orderRows}</tbody></table>
+          <table><thead><tr><th>الآلة</th><th>المنتج</th><th>المواصفات</th><th>الكمية المطلوبة</th><th>الباليطات</th><th>الكمية المنتجة</th></tr></thead><tbody>${orderRows}</tbody></table>
           <div class="section">التعليمات ومهام الورشة</div><ol class="instructions">${taskRows}</ol>
           <div class="section">ملاحظات إضافية</div><table><tbody><tr><td class="notes">${esc(valueOf("notes") || "-")}</td></tr></tbody></table>
           <div class="qr-area" id="qrArea"><div id="qrCanvas"></div><div>امسح الرمز لفتح التقرير الكامل</div></div>
