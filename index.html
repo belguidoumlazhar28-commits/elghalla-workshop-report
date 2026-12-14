@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102a43">
+  <title>التقرير اليومي - رئيس الورشة</title>
+  <style>
+    :root {
+      --navy:#102a43; --navy2:#173f67; --cyan:#38bdf8; --bg:#edf2f7;
+      --line:#dbe3ec; --text:#14213d; --muted:#64748b; --green:#16803a;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--text); }
+    .app { display:grid; grid-template-columns:minmax(330px,410px) 1fr; min-height:100vh; }
+    .editor { padding:22px; background:linear-gradient(180deg,var(--navy),var(--navy2)); color:white; max-height:100vh; overflow:auto; }
+    .editor h1 { margin:0 0 18px; font-size:22px; }
+    .editor h1:before { content:""; display:block; width:42px; height:4px; background:var(--cyan); border-radius:8px; margin-bottom:10px; }
+    .editor h2 { margin:22px 0 8px; padding-bottom:7px; border-bottom:1px solid #ffffff2b; color:#dbeafe; font-size:15px; }
+    label { display:block; margin:9px 0 5px; font-size:12px; font-weight:700; color:#dbeafe; }
+    input,textarea,select { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--text); font:14px "Segoe UI",Tahoma,Arial,sans-serif; }
+    textarea { min-height:62px; resize:vertical; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .row { margin-bottom:9px; padding:10px; border:1px solid #ffffff2b; border-radius:10px; background:#ffffff0d; }
+    .rowgrid { display:grid; grid-template-columns:1fr 1fr 35px; gap:7px; }
+    .rowgrid.wide { grid-template-columns:1fr 1fr 1fr 35px; }
+    .row .wide-input { grid-column:1/-1; }
+    button { border:0; border-radius:8px; padding:10px 12px; cursor:pointer; font:700 13px "Segoe UI",Tahoma,Arial,sans-serif; }
+    button:hover { filter:brightness(1.06); }
+    .add { width:100%; color:#bae6fd; background:#38bdf81f; border:1px dashed #bae6fd66; }
+    .remove { padding:7px; color:#fecaca; background:#f871711f; }
+    .actions { display:grid; grid-template-columns:.75fr 1fr 1fr; gap:7px; margin-top:18px; }
+    .actions .new { color:white; background:#ffffff20; }
+    .actions .png { color:white; background:linear-gradient(135deg,#22c55e,#15803d); }
+    .actions .qr { color:white; background:linear-gradient(135deg,#8b5cf6,#6d28d9); }
+    #message { color:#dbeafe; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+    .preview { display:flex; justify-content:center; align-items:flex-start; padding:28px; overflow:auto; }
+    .card { width:min(940px,100%); overflow:hidden; background:#f8fafc; border:1px solid #bac5d3; border-radius:16px; box-shadow:0 18px 45px #0f29521f; }
+    .header { display:flex; align-items:center; gap:16px; padding:20px 24px; color:white; background:linear-gradient(135deg,var(--navy),var(--navy2)); }
+    .logo { width:66px; height:66px; padding:3px; border-radius:5px; background:white; object-fit:contain; }
+    .heading { min-width:0; }
+    .heading h2 { margin:0 0 7px; font-size:23px; }
+    .meta { color:#cbd5e1; font-size:14px; }
+    .body { padding:17px 22px 22px; }
+    .manager { padding:11px 14px; border:1px solid #cbd5e1; border-radius:9px; background:#e8eef6; color:var(--navy); font-weight:700; }
+    .section { margin:16px 0 7px; padding:9px 12px; border-radius:7px; color:white; background:linear-gradient(90deg,#475569,#64748b); font-weight:700; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; background:white; }
+    th,td { padding:8px; border:1px solid var(--line); text-align:right; vertical-align:top; overflow-wrap:anywhere; line-height:1.5; }
+    th { background:#eaf0f7; font-size:13px; }
+    td { font-size:13px; }
+    .status { color:var(--green); font-weight:700; }
+    .instructions { margin:0; padding:12px 34px 12px 12px; border:1px solid var(--line); border-radius:0 0 8px 8px; background:white; }
+    .instructions li { margin:5px 0; }
+    .notes { min-height:42px; }
+    .qr-area { display:none; margin-top:16px; padding:12px; border:1px dashed #94a3b8; border-radius:10px; text-align:center; background:white; }
+    #qrCanvas canvas,#qrCanvas img { max-width:100%; height:auto !important; }
+    .signature { margin-top:14px; padding:11px 14px; color:var(--navy); font-weight:700; background:#eef2f7; border-radius:8px; }
+    .read-only .editor { display:none; }
+    .read-only .app { display:block; }
+    .read-only .preview { min-height:100vh; }
+    @media(max-width:850px) {
+      .app { grid-template-columns:1fr; }
+      .editor { max-height:none; }
+      .preview { padding:12px; }
+    }
+    @media(max-width:480px) {
+      .grid2,.actions { grid-template-columns:1fr; }
+      .rowgrid,.rowgrid.wide { grid-template-columns:1fr 35px; }
+      .rowgrid > :nth-child(2),.rowgrid.wide > :nth-child(2),.rowgrid.wide > :nth-child(3) { grid-column:1; }
+      .rowgrid > .remove,.rowgrid.wide > .remove { grid-column:2; grid-row:1; }
+      .heading h2 { font-size:18px; }
+      .body { padding:12px; }
+      th,td { padding:6px; font-size:11px; }
+    }
+    @media print {
+      body { background:white; }
+      .editor { display:none; }
+      .app { display:block; }
+      .preview { padding:0; }
+      .card { width:100%; box-shadow:none; border:0; }
+    }
+  </style>
+  <script src="./api-config.js"></script>
+  <script src="./html2canvas.min.js"></script>
+  <script src="./qrcode.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="editor">
+      <h1>معطيات تقرير رئيس الورشة</h1>
+      <div class="grid2">
+        <div><label for="ref">المرجع (تلقائي)</label><input id="ref" readonly aria-readonly="true"></div>
+        <div><label for="datetime">التاريخ والوقت</label><input id="datetime" value="14/12/2026"></div>
+      </div>
+      <label for="company">المؤسسة</label><input id="company" value="SARL - PLASTIQUE- ELGHALLA">
+      <label for="manager">رئيس الورشة</label><input id="manager" value="A.Zouach - زواش أبو بكر">
+
+      <h2>الآلات العاملة</h2>
+      <div id="machines"></div>
+      <button class="add" type="button" onclick="addMachine()">+ إضافة آلة</button>
+
+      <h2>الإنتاج والطلبيات</h2>
+      <div id="orders"></div>
+      <button class="add" type="button" onclick="addOrder()">+ إضافة طلبية</button>
+
+      <h2>التعليمات ومهام الورشة</h2>
+      <div id="tasks"></div>
+      <button class="add" type="button" onclick="addTask()">+ إضافة تعليمة</button>
+
+      <label for="notes">ملاحظات إضافية</label><textarea id="notes" placeholder="أضف ملاحظات رئيس الورشة"></textarea>
+      <div class="actions">
+        <button class="new" type="button" onclick="newReport()">تقرير جديد</button>
+        <button class="png" type="button" onclick="downloadPNG()">تحميل PNG</button>
+        <button class="qr" type="button" onclick="generateQR()">إنشاء QR</button>
+      </div>
+      <p id="message" aria-live="polite"></p>
+    </aside>
+    <main class="preview"><article class="card" id="reportCard"></article></main>
+  </div>
+  <script>
+    const STORAGE_KEY = "elghalla-workshop-daily-report";
+    const REPORT_API_BASE = String(window.ELGHALLA_API_BASE || "").trim().replace(/\/+$/, "");
+    let machines = [
+      {name:"الآلة 01",status:"عاملة",observation:""},
+      {name:"الآلة 3 - قرانيلي",status:"عاملة",observation:""}
+    ];
+    let orders = [
+      {machine:"الآلة 01",product:"تارمو",specs:"37cm / 65mic / 32kg",required:"200 قنطار",pallets:"14 باليطة",produced:"3 باليطات"},
+      {machine:"الآلة 3",product:"باش",specs:"2.2m / 170m / 70kg",required:"",pallets:"",produced:""}
+    ];
+    let tasks = [
+      "تشغيل حرارة آلة القرانيلي على الساعة الثانية صباحاً.",
+      "الحفاظ على الجودة والنظافة.",
+      "تنظيم الورشة: تنظيف المخلفات ووضعها في مكانها وبطريقة منظمة."
+    ];
+    let readOnly = false;
+    const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+    }[char]));
+    const valueOf = id => document.getElementById(id).value.trim();
+
+    function createDraftReference() {
+      const now = new Date();
+      const date = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}`;
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      const token = Array.from(bytes, byte => byte.toString(16).padStart(2,"0")).join("");
+      return `GHL-${date}-${token}`;
+    }
+
+    function renderEditors() {
+      document.getElementById("machines").innerHTML = machines.map((item,index) => `
+        <div class="row">
+          <div class="rowgrid">
+            <input aria-label="اسم الآلة" value="${esc(item.name)}" oninput="machines[${index}].name=this.value;renderCard();save()">
+            <input aria-label="الحالة" value="${esc(item.status)}" oninput="machines[${index}].status=this.value;renderCard();save()">
+            <button class="remove" type="button" aria-label="حذف الآلة" onclick="machines.splice(${index},1);renderEditors();renderCard();save()">×</button>
+            <input class="wide-input" aria-label="ملاحظة الآلة" placeholder="ملاحظة" value="${esc(item.observation)}" oninput="machines[${index}].observation=this.value;renderCard();save()">
+          </div>
+        </div>`).join("");
+      document.getElementById("orders").innerHTML = orders.map((item,index) => `
+        <div class="row">
+          <div class="rowgrid wide">
+            <input aria-label="الآلة" placeholder="الآلة" value="${esc(item.machine)}" oninput="orders[${index}].machine=this.value;renderCard();save()">
+            <input aria-label="المنتج" placeholder="المنتج" value="${esc(item.product)}" oninput="orders[${index}].product=this.value;renderCard();save()">
+            <button class="remove" type="button" aria-label="حذف الطلبية" onclick="orders.splice(${index},1);renderEditors();renderCard();save()">×</button>
+            <input class="wide-input" aria-label="المواصفات" placeholder="المواصفات / القياس" value="${esc(item.specs)}" oninput="orders[${index}].specs=this.value;renderCard();save()">
+            <input aria-label="الكمية المطلوبة" placeholder="الكمية المطلوبة" value="${esc(item.required)}" oninput="orders[${index}].required=this.value;renderCard();save()">
+            <input aria-label="عدد الباليات" placeholder="الباليات المطلوبة" value="${esc(item.pallets)}" oninput="orders[${index}].pallets=this.value;renderCard();save()">
+            <input class="wide-input" aria-label="الكمية المنتجة" placeholder="الكمية المنتجة" value="${esc(item.produced)}" oninput="orders[${index}].produced=this.value;renderCard();save()">
+          </div>
+        </div>`).join("");
+      document.getElementById("tasks").innerHTML = tasks.map((task,index) => `
+        <div class="row rowgrid">
+          <input class="wide-input" aria-label="التعليمة" value="${esc(task)}" oninput="tasks[${index}]=this.value;renderCard();save()">
+          <button class="remove" type="button" aria-label="حذف التعليمة" onclick="tasks.splice(${index},1);renderEditors();renderCard();save()">×</button>
+        </div>`).join("");
+    }
+
+    function renderCard() {
+      const machineRows = machines.length ? machines.map(item => `<tr>
+        <td>${esc(item.name || "-")}</td><td class="status">${esc(item.status || "-")}</td><td>${esc(item.observation || "-")}</td>
+      </tr>`).join("") : '<tr><td colspan="3">لا توجد آلات مسجلة</td></tr>';
+      const orderRows = orders.length ? orders.map(item => `<tr>
+        <td>${esc(item.machine || "-")}</td><td>${esc(item.product || "-")}</td><td>${esc(item.specs || "-")}</td>
+        <td>${esc(item.required || "-")}</td><td>${esc(item.pallets || "-")}</td><td>${esc(item.produced || "-")}</td>
+      </tr>`).join("") : '<tr><td colspan="6">لا توجد طلبيات مسجلة</td></tr>';
+      const taskRows = tasks.length ? tasks.map(task => `<li>${esc(task || "-")}</li>`).join("") : "<li>لا توجد تعليمات مسجلة</li>";
+      document.getElementById("reportCard").innerHTML = `
+        <header class="header">
+          <img class="logo" src="./logo_elghalla.png" alt="شعار شركة الغلة">
+          <div class="heading"><h2>${esc(valueOf("company"))}</h2><div class="meta">REF: ${esc(valueOf("ref"))} | ملخص التقرير اليومي | ${esc(valueOf("datetime"))}</div></div>
+        </header>
+        <div class="body">
+          <div class="manager">رئيس الورشة: ${esc(valueOf("manager"))}</div>
+          <div class="section">الآلات العاملة</div>
+          <table><thead><tr><th>الآلة / الخط</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>${machineRows}</tbody></table>
+          <div class="section">الإنتاج والطلبيات</div>
+          <table><thead><tr><th>الآلة</th><th>المنتج</th><th>المواصفات</th><th>الكمية المطلوبة</th><th>الباليات</th><th>الكمية المنتجة</th></tr></thead><tbody>${orderRows}</tbody></table>
+          <div class="section">التعليمات ومهام الورشة</div><ol class="instructions">${taskRows}</ol>
+          <div class="section">ملاحظات إضافية</div><table><tbody><tr><td class="notes">${esc(valueOf("notes") || "-")}</td></tr></tbody></table>
+          <div class="qr-area" id="qrArea"><div id="qrCanvas"></div><div>امسح الرمز لفتح التقرير الكامل</div></div>
+          <div class="signature">إمضاء رئيس الورشة: ${esc(valueOf("manager"))}</div>
+        </div>`;
+    }
+
+    function snapshot() {
+      return {
+        company:valueOf("company"), ref:valueOf("ref"), datetime:valueOf("datetime"), manager:valueOf("manager"),
+        machines:machines.map(item => ({...item})), orders:orders.map(item => ({...item})),
+        tasks:[...tasks], notes:valueOf("notes")
+      };
+    }
+    function save() {
+      if (!readOnly) localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot()));
+    }
+    function refresh() { renderCard(); save(); }
+    function addMachine() { machines.push({name:"",status:"عاملة",observation:""}); renderEditors(); refresh(); }
+    function addOrder() { orders.push({machine:"",product:"",specs:"",required:"",pallets:"",produced:""}); renderEditors(); refresh(); }
+    function addTask() { tasks.push(""); renderEditors(); refresh(); }
+    function newReport() {
+      if (!confirm("بدء تقرير جديد؟ سيُحذف التقرير المحفوظ على هذا الجهاز.")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.hash = "";
+      location.reload();
+    }
+    function b64url(bytes) {
+      let binary = "";
+      for (let i=0; i<bytes.length; i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+      return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+    }
+    async function encodeReport(report) {
+      const bytes = new TextEncoder().encode(JSON.stringify(report));
+      if (window.CompressionStream) {
+        const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+        return "z" + b64url(new Uint8Array(await new Response(stream).arrayBuffer()));
+      }
+      return "j" + b64url(bytes);
+    }
+    async function decodeReport(encoded) {
+      const type = encoded[0];
+      let base64 = encoded.slice(1).replace(/-/g,"+").replace(/_/g,"/");
+      while (base64.length % 4) base64 += "=";
+      const binary = atob(base64);
+      let bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      if (type === "z" && window.DecompressionStream) {
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      } else if (type !== "j") throw new Error("Unsupported report encoding");
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    async function generateQR() {
+      const message = document.getElementById("message");
+      const canvas = document.getElementById("qrCanvas");
+      canvas.innerHTML = "";
+      document.getElementById("qrArea").style.display = "block";
+      message.textContent = "جارٍ حفظ التقرير وإنشاء رابط قصير...";
+      if (!REPORT_API_BASE) {
+        message.textContent = "لم يتم إعداد رابط API بعد. أكمل إعداد Cloudflare ثم حدّث api-config.js.";
+        return;
+      }
+      if (location.protocol === "file:") {
+        message.textContent = "انشر الموقع أولاً على GitHub Pages أو Cloudflare Pages قبل حفظ التقرير وإنشاء QR.";
+        return;
+      }
+      try {
+        const response = await fetch(`${REPORT_API_BASE}/reports`, {
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(snapshot())
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+        if (!/^[A-Za-z0-9_-]{22}$/.test(result.id || "")) throw new Error("Invalid report ID");
+        if (!/^GHL-\d{6}-[A-Za-z0-9_-]{22}$/.test(result.ref || "")) throw new Error("Invalid report reference");
+        document.getElementById("ref").value = result.ref;
+        renderCard();
+        save();
+        const base = location.href.split("#")[0].split("?")[0];
+        const url = `${base}#r=${result.id}`;
+        new QRCode(canvas, {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+        message.textContent = "تم حفظ التقرير وإنشاء الرمز. المرجع النهائي: " + result.ref;
+      } catch(error) {
+        message.textContent = "تعذر حفظ التقرير أو إنشاء QR. تحقق من إعداد API والاتصال ثم أعد المحاولة.";
+        console.error(error);
+      }
+    }
+    async function downloadPNG() {
+      try {
+        if (document.getElementById("qrArea").style.display !== "block") await generateQR();
+        const canvas = await html2canvas(document.getElementById("reportCard"), {scale:2, useCORS:true, backgroundColor:"#f8fafc"});
+        const link = document.createElement("a");
+        link.download = "تقرير-رئيس-الورشة.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch(error) {
+        document.getElementById("message").textContent = "تعذر تحميل الصورة. تحقق من توفر مكتبة إنشاء الصور.";
+        console.error(error);
+      }
+    }
+    function loadSaved() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!saved) return;
+        ["company","datetime","manager","notes"].forEach(key => {
+          if (typeof saved[key] === "string") document.getElementById(key).value = saved[key];
+        });
+        if (/^GHL-\d{6}-[A-Za-z0-9_-]{22}$/.test(saved.ref || "")) {
+          document.getElementById("ref").value = saved.ref;
+        }
+        if (Array.isArray(saved.machines)) machines = saved.machines;
+        if (Array.isArray(saved.orders)) orders = saved.orders;
+        if (Array.isArray(saved.tasks)) tasks = saved.tasks;
+      } catch(error) {
+        console.error("Could not load the saved workshop report.", error);
+      }
+    }
+    async function loadFromHash() {
+      const match = location.hash.match(/^#(?:r|report)=([A-Za-z0-9_-]{22}|[a-f0-9]{32})$/);
+      if (match) {
+        document.body.classList.add("read-only");
+        document.getElementById("reportCard").innerHTML = '<div class="body"><div>جارٍ تحميل التقرير...</div></div>';
+        if (!REPORT_API_BASE) {
+          document.getElementById("reportCard").innerHTML = '<div class="body"><div>خدمة التقارير غير مُعدة حالياً.</div></div>';
+          return true;
+        }
+        try {
+          const response = await fetch(`${REPORT_API_BASE}/reports/${match[1]}`);
+          if (response.status === 404) throw new Error("التقرير غير موجود أو حُذف.");
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const report = result.report;
+          if (!report || !Array.isArray(report.machines) || !Array.isArray(report.orders) || !Array.isArray(report.tasks)) {
+            throw new Error("Invalid report data");
+          }
+          ["company","datetime","manager","notes"].forEach(key => {
+            if (typeof report[key] === "string") document.getElementById(key).value = report[key];
+          });
+          if (typeof report.ref === "string") document.getElementById("ref").value = report.ref;
+          machines = report.machines;
+          orders = report.orders;
+          tasks = report.tasks;
+          readOnly = true;
+          renderEditors();
+          renderCard();
+        } catch(error) {
+          const message = error instanceof Error ? error.message : "تعذر تحميل التقرير.";
+          document.getElementById("reportCard").innerHTML = `<div class="body"><div>${esc(message)}</div></div>`;
+          console.error(error);
+        }
+        return true;
+      }
+
+      const legacy = location.hash.match(/^#d=([A-Za-z0-9_-]+)$/);
+      if (!legacy) return false;
+      try {
+        const report = await decodeReport(legacy[1]);
+        if (!report || !Array.isArray(report.machines) || !Array.isArray(report.orders) || !Array.isArray(report.tasks)) {
+          throw new Error("Invalid report data");
+        }
+        ["company","datetime","manager","notes"].forEach(key => {
+          if (typeof report[key] === "string") document.getElementById(key).value = report[key];
+        });
+        machines = report.machines;
+        orders = report.orders;
+        tasks = report.tasks;
+        readOnly = true;
+        document.body.classList.add("read-only");
+        renderEditors();
+        renderCard();
+      } catch(error) {
+        document.getElementById("message").textContent = "تعذر قراءة التقرير من هذا الرابط.";
+        console.error(error);
+      }
+      return true;
+    }
+    window.addEventListener("hashchange", () => {
+      if (!location.hash) location.reload();
+      else loadFromHash();
+    });
+    document.getElementById("ref").value = createDraftReference();
+    ["company","datetime","manager","notes"].forEach(id => document.getElementById(id).addEventListener("input",refresh));
+    loadFromHash().then(found => {
+      if (!found) loadSaved();
+      renderEditors();
+      renderCard();
+    });
+  </script>
+</body>
+</html>
