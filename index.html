@@ -250,17 +250,16 @@
     }
     async function generateQR() {
       const message = document.getElementById("message");
-      const canvas = document.getElementById("qrCanvas");
-      canvas.innerHTML = "";
+      document.getElementById("qrCanvas").innerHTML = "";
       document.getElementById("qrArea").style.display = "block";
       message.textContent = "جارٍ حفظ التقرير وإنشاء رابط قصير...";
       if (!REPORT_API_BASE) {
         message.textContent = "لم يتم إعداد رابط API بعد. أكمل إعداد Cloudflare ثم حدّث api-config.js.";
-        return;
+        return false;
       }
       if (location.protocol === "file:") {
         message.textContent = "انشر الموقع أولاً على GitHub Pages أو Cloudflare Pages قبل حفظ التقرير وإنشاء QR.";
-        return;
+        return false;
       }
       try {
         const response = await fetch(`${REPORT_API_BASE}/reports`, {
@@ -274,19 +273,30 @@
         if (!/^GHL-\d{6}-[A-Za-z0-9_-]{22}$/.test(result.ref || "")) throw new Error("Invalid report reference");
         document.getElementById("ref").value = result.ref;
         renderCard();
+        const qrArea = document.getElementById("qrArea");
+        const qrCanvas = document.getElementById("qrCanvas");
+        qrArea.style.display = "block";
         save();
         const base = location.href.split("#")[0].split("?")[0];
         const url = `${base}#r=${result.id}`;
-        new QRCode(canvas, {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+        new QRCode(qrCanvas, {text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+        if (!qrCanvas.querySelector("canvas, img, svg, table")) {
+          throw new Error("QR code was not rendered");
+        }
         message.textContent = "تم حفظ التقرير وإنشاء الرمز. المرجع النهائي: " + result.ref;
+        return true;
       } catch(error) {
         message.textContent = "تعذر حفظ التقرير أو إنشاء QR. تحقق من إعداد API والاتصال ثم أعد المحاولة.";
         console.error(error);
+        return false;
       }
     }
     async function downloadPNG() {
       try {
-        if (document.getElementById("qrArea").style.display !== "block") await generateQR();
+        const qrCanvas = document.getElementById("qrCanvas");
+        if (!qrCanvas.querySelector("canvas, img, svg, table")) {
+          if (!await generateQR()) return;
+        }
         const canvas = await html2canvas(document.getElementById("reportCard"), {scale:2, useCORS:true, backgroundColor:"#f8fafc"});
         const link = document.createElement("a");
         link.download = "تقرير-رئيس-الورشة.png";
