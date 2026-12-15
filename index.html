@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#102a43">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>التقرير اليومي - رئيس الورشة</title>
   <style>
     :root {
@@ -24,6 +27,10 @@
     .row { margin-bottom:9px; padding:10px; border:1px solid #ffffff2b; border-radius:10px; background:#ffffff0d; }
     .rowgrid { display:grid; grid-template-columns:1fr 1fr 35px; gap:7px; }
     .rowgrid.wide { grid-template-columns:1fr 1fr 1fr 35px; }
+    .order-grid { display:grid; grid-template-columns:1fr 1fr 1fr 35px; gap:7px; }
+    .order-grid .span2 { grid-column:span 2; }
+    .order-title { grid-column:1/-1; font-size:12px; font-weight:800; color:#bae6fd; }
+    .order-unit { grid-column:1/-1; }
     .row .wide-input { grid-column:1/-1; }
     button { border:0; border-radius:8px; padding:10px 12px; cursor:pointer; font:700 13px "Segoe UI",Tahoma,Arial,sans-serif; }
     button:hover { filter:brightness(1.06); }
@@ -67,6 +74,8 @@
     @media(max-width:480px) {
       .grid2,.actions { grid-template-columns:1fr; }
       .rowgrid,.rowgrid.wide { grid-template-columns:1fr 35px; }
+      .order-grid { grid-template-columns:1fr 35px; }
+      .order-grid .span2 { grid-column:1; }
       .rowgrid > :nth-child(2),.rowgrid.wide > :nth-child(2),.rowgrid.wide > :nth-child(3) { grid-column:1; }
       .rowgrid > .remove,.rowgrid.wide > .remove { grid-column:2; grid-row:1; }
       .heading h2 { font-size:18px; }
@@ -81,9 +90,9 @@
       .card { width:100%; box-shadow:none; border:0; }
     }
   </style>
-  <script src="./api-config.js"></script>
-  <script src="./html2canvas.min.js"></script>
-  <script src="./qrcode.min.js"></script>
+  <script src="./api-config.js?v=20261215"></script>
+  <script src="./html2canvas.min.js?v=20261215"></script>
+  <script src="./qrcode.min.js?v=20261215"></script>
 </head>
 <body>
   <div class="app">
@@ -127,8 +136,8 @@
       {name:"الآلة 3 - قرانيلي",status:"عاملة",observation:""}
     ];
     let orders = [
-      {machine:"الآلة 01",product:"تارمو",specs:"37cm / 65mic / 32kg",required:"200 قنطار",pallets:"14 باليطة",produced:"3 باليطات"},
-      {machine:"الآلة 3",product:"باش",specs:"2.2m / 170m / 70kg",required:"",pallets:"",produced:""}
+      {machine:"الآلة 01",unit:"قنطار",currentProduct:"تارمو",currentSpecs:"37cm / 65mic / 32kg",currentRequired:"200",currentProduced:"0",nextProduct:"",nextSpecs:"",nextRequired:"",nextProduced:""},
+      {machine:"الآلة 3",unit:"قنطار",currentProduct:"باش",currentSpecs:"2.2m / 170m / 70kg",currentRequired:"",currentProduced:"",nextProduct:"",nextSpecs:"",nextRequired:"",nextProduced:""}
     ];
     let tasks = [
       "تشغيل حرارة آلة القرانيلي على الساعة الثانية صباحاً.",
@@ -140,6 +149,23 @@
       "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
     }[char]));
     const valueOf = id => document.getElementById(id).value.trim();
+
+    function normalizeOrder(item) {
+      if (!item || typeof item !== "object") return null;
+      const unit = item.unit === "باليطة" ? "باليطة" : "قنطار";
+      return {
+        machine:item.machine || "",
+        unit,
+        currentProduct:item.currentProduct || item.product || "",
+        currentSpecs:item.currentSpecs || item.specs || "",
+        currentRequired:item.currentRequired || item.required || "",
+        currentProduced:item.currentProduced || item.produced || "",
+        nextProduct:item.nextProduct || "",
+        nextSpecs:item.nextSpecs || "",
+        nextRequired:item.nextRequired || "",
+        nextProduced:item.nextProduced || ""
+      };
+    }
 
     function createDraftReference() {
       const now = new Date();
@@ -161,14 +187,23 @@
         </div>`).join("");
       document.getElementById("orders").innerHTML = orders.map((item,index) => `
         <div class="row">
-          <div class="rowgrid wide">
-            <input aria-label="الآلة" placeholder="الآلة" value="${esc(item.machine)}" oninput="orders[${index}].machine=this.value;renderCard();save()">
-            <input aria-label="المنتج" placeholder="المنتج" value="${esc(item.product)}" oninput="orders[${index}].product=this.value;renderCard();save()">
+          <div class="order-grid">
+            <input class="span2" aria-label="الآلة" placeholder="الآلة" value="${esc(item.machine)}" oninput="orders[${index}].machine=this.value;renderCard();save()">
             <button class="remove" type="button" aria-label="حذف الطلبية" onclick="orders.splice(${index},1);renderEditors();renderCard();save()">×</button>
-            <input class="wide-input" aria-label="المواصفات" placeholder="المواصفات / القياس" value="${esc(item.specs)}" oninput="orders[${index}].specs=this.value;renderCard();save()">
-            <input aria-label="الكمية المطلوبة" placeholder="الكمية المطلوبة" value="${esc(item.required)}" oninput="orders[${index}].required=this.value;renderCard();save()">
-            <input aria-label="عدد الباليطات" placeholder="الباليطات المطلوبة" value="${esc(item.pallets)}" oninput="orders[${index}].pallets=this.value;renderCard();save()">
-            <input class="wide-input" aria-label="الكمية المنتجة" placeholder="الكمية المنتجة" value="${esc(item.produced)}" oninput="orders[${index}].produced=this.value;renderCard();save()">
+            <select class="order-unit" aria-label="وحدة الكمية" onchange="orders[${index}].unit=this.value;renderCard();save()">
+              <option value="قنطار"${item.unit === "قنطار" ? " selected" : ""}>القنطار</option>
+              <option value="باليطة"${item.unit === "باليطة" ? " selected" : ""}>الباليطة</option>
+            </select>
+            <div class="order-title">الطلبية الحالية</div>
+            <input class="span2" aria-label="المنتج الحالي" placeholder="اسم المنتج" value="${esc(item.currentProduct)}" oninput="orders[${index}].currentProduct=this.value;renderCard();save()">
+            <input aria-label="مواصفات الطلبية الحالية" placeholder="المواصفات" value="${esc(item.currentSpecs)}" oninput="orders[${index}].currentSpecs=this.value;renderCard();save()">
+            <input aria-label="الكمية المطلوبة حاليا" placeholder="الكمية المطلوبة" value="${esc(item.currentRequired)}" oninput="orders[${index}].currentRequired=this.value;renderCard();save()">
+            <input aria-label="الكمية المنتجة حاليا" placeholder="الكمية المنتجة" value="${esc(item.currentProduced)}" oninput="orders[${index}].currentProduced=this.value;renderCard();save()">
+            <div class="order-title">الطلبية التالية</div>
+            <input class="span2" aria-label="المنتج التالي" placeholder="اسم المنتج" value="${esc(item.nextProduct)}" oninput="orders[${index}].nextProduct=this.value;renderCard();save()">
+            <input aria-label="مواصفات الطلبية التالية" placeholder="المواصفات" value="${esc(item.nextSpecs)}" oninput="orders[${index}].nextSpecs=this.value;renderCard();save()">
+            <input aria-label="الكمية المطلوبة تاليا" placeholder="الكمية المطلوبة" value="${esc(item.nextRequired)}" oninput="orders[${index}].nextRequired=this.value;renderCard();save()">
+            <input aria-label="الكمية المنتجة تاليا" placeholder="الكمية المنتجة" value="${esc(item.nextProduced)}" oninput="orders[${index}].nextProduced=this.value;renderCard();save()">
           </div>
         </div>`).join("");
       document.getElementById("tasks").innerHTML = tasks.map((task,index) => `
@@ -183,9 +218,14 @@
         <td>${esc(item.name || "-")}</td><td class="status">${esc(item.status || "-")}</td><td>${esc(item.observation || "-")}</td>
       </tr>`).join("") : '<tr><td colspan="3">لا توجد آلات مسجلة</td></tr>';
       const orderRows = orders.length ? orders.map(item => `<tr>
-        <td>${esc(item.machine || "-")}</td><td>${esc(item.product || "-")}</td><td>${esc(item.specs || "-")}</td>
-        <td>${esc(item.required || "-")}</td><td>${esc(item.pallets || "-")}</td><td>${esc(item.produced || "-")}</td>
-      </tr>`).join("") : '<tr><td colspan="6">لا توجد طلبيات مسجلة</td></tr>';
+        <td><strong>${esc(item.machine || "-")}</strong></td>
+        <td>${esc(item.currentProduct || "-")}<br><small>${esc(item.currentSpecs || "")}</small></td>
+        <td>${esc(item.currentRequired ? item.currentRequired + " " + (item.unit || "قنطار") : "-")}</td>
+        <td>${esc(item.currentProduced ? item.currentProduced + " " + (item.unit || "قنطار") : "-")}</td>
+        <td>${esc(item.nextProduct || "-")}<br><small>${esc(item.nextSpecs || "")}</small></td>
+        <td>${esc(item.nextRequired ? item.nextRequired + " " + (item.unit || "قنطار") : "-")}</td>
+        <td>${esc(item.nextProduced ? item.nextProduced + " " + (item.unit || "قنطار") : "-")}</td>
+      </tr>`).join("") : '<tr><td colspan="7">لا توجد طلبيات مسجلة</td></tr>';
       const taskRows = tasks.length ? tasks.map(task => `<li>${esc(task || "-")}</li>`).join("") : "<li>لا توجد تعليمات مسجلة</li>";
       document.getElementById("reportCard").innerHTML = `
         <header class="header">
@@ -197,7 +237,10 @@
           <div class="section">الآلات العاملة</div>
           <table><thead><tr><th>الآلة / الخط</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>${machineRows}</tbody></table>
           <div class="section">الإنتاج والطلبيات</div>
-          <table><thead><tr><th>الآلة</th><th>المنتج</th><th>المواصفات</th><th>الكمية المطلوبة</th><th>الباليطات</th><th>الكمية المنتجة</th></tr></thead><tbody>${orderRows}</tbody></table>
+          <table><thead><tr>
+            <th>الآلة</th><th>الطلبية الحالية</th><th>المطلوب</th><th>المنتج</th>
+            <th>الطلبية التالية</th><th>المطلوب</th><th>المنتج</th>
+          </tr></thead><tbody>${orderRows}</tbody></table>
           <div class="section">التعليمات ومهام الورشة</div><ol class="instructions">${taskRows}</ol>
           <div class="section">ملاحظات إضافية</div><table><tbody><tr><td class="notes">${esc(valueOf("notes") || "-")}</td></tr></tbody></table>
           <div class="qr-area" id="qrArea"><div id="qrCanvas"></div><div>امسح الرمز لفتح التقرير الكامل</div></div>
@@ -217,7 +260,7 @@
     }
     function refresh() { renderCard(); save(); }
     function addMachine() { machines.push({name:"",status:"عاملة",observation:""}); renderEditors(); refresh(); }
-    function addOrder() { orders.push({machine:"",product:"",specs:"",required:"",pallets:"",produced:""}); renderEditors(); refresh(); }
+    function addOrder() { orders.push(normalizeOrder({machine:"",unit:"قنطار"})); renderEditors(); refresh(); }
     function addTask() { tasks.push(""); renderEditors(); refresh(); }
     function newReport() {
       if (!confirm("بدء تقرير جديد؟ سيُحذف التقرير المحفوظ على هذا الجهاز.")) return;
@@ -377,7 +420,7 @@
           document.getElementById("ref").value = saved.ref;
         }
         if (Array.isArray(saved.machines)) machines = saved.machines;
-        if (Array.isArray(saved.orders)) orders = saved.orders;
+        if (Array.isArray(saved.orders)) orders = saved.orders.map(normalizeOrder).filter(Boolean);
         if (Array.isArray(saved.tasks)) tasks = saved.tasks;
       } catch(error) {
         console.error("Could not load the saved workshop report.", error);
@@ -406,7 +449,7 @@
           });
           if (typeof report.ref === "string") document.getElementById("ref").value = report.ref;
           machines = report.machines;
-          orders = report.orders;
+          orders = report.orders.map(normalizeOrder).filter(Boolean);
           tasks = report.tasks;
           readOnly = true;
           renderEditors();
@@ -430,7 +473,7 @@
           if (typeof report[key] === "string") document.getElementById(key).value = report[key];
         });
         machines = report.machines;
-        orders = report.orders;
+        orders = report.orders.map(normalizeOrder).filter(Boolean);
         tasks = report.tasks;
         readOnly = true;
         document.body.classList.add("read-only");
