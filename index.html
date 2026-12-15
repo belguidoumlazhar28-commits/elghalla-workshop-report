@@ -30,7 +30,6 @@
     .order-grid { display:grid; grid-template-columns:1fr 1fr 1fr 35px; gap:7px; }
     .order-grid .span2 { grid-column:span 2; }
     .order-title { grid-column:1/-1; font-size:12px; font-weight:800; color:#bae6fd; }
-    .order-unit { grid-column:1/-1; }
     .row .wide-input { grid-column:1/-1; }
     button { border:0; border-radius:8px; padding:10px 12px; cursor:pointer; font:700 13px "Segoe UI",Tahoma,Arial,sans-serif; }
     button:hover { filter:brightness(1.06); }
@@ -136,8 +135,8 @@
       {name:"الآلة 3 - قرانيلي",status:"عاملة",observation:""}
     ];
     let orders = [
-      {machine:"الآلة 01",unit:"قنطار",currentProduct:"تارمو",currentSpecs:"37cm / 65mic / 32kg",currentRequired:"200",currentProduced:"0",nextProduct:"",nextSpecs:"",nextRequired:"",nextProduced:""},
-      {machine:"الآلة 3",unit:"قنطار",currentProduct:"باش",currentSpecs:"2.2m / 170m / 70kg",currentRequired:"",currentProduced:"",nextProduct:"",nextSpecs:"",nextRequired:"",nextProduced:""}
+      {machine:"الآلة 01",currentProduct:"تارمو",currentSpecs:"37cm / 65mic / 32kg",currentRequired:"200",currentProduced:"0",nextProduct:"",nextSpecs:"",nextRequired:"",nextProduced:""},
+      {machine:"الآلة 3",currentProduct:"باش",currentSpecs:"2.2m / 170m / 70kg",currentRequired:"",currentProduced:"",nextProduct:"",nextSpecs:"",nextRequired:"",nextProduced:""}
     ];
     let tasks = [
       "تشغيل حرارة آلة القرانيلي على الساعة الثانية صباحاً.",
@@ -152,10 +151,8 @@
 
     function normalizeOrder(item) {
       if (!item || typeof item !== "object") return null;
-      const unit = item.unit === "باليطة" ? "باليطة" : "قنطار";
       return {
         machine:item.machine || "",
-        unit,
         currentProduct:item.currentProduct || item.product || "",
         currentSpecs:item.currentSpecs || item.specs || "",
         currentRequired:item.currentRequired || item.required || "",
@@ -190,10 +187,6 @@
           <div class="order-grid">
             <input class="span2" aria-label="الآلة" placeholder="الآلة" value="${esc(item.machine)}" oninput="orders[${index}].machine=this.value;renderCard();save()">
             <button class="remove" type="button" aria-label="حذف الطلبية" onclick="orders.splice(${index},1);renderEditors();renderCard();save()">×</button>
-            <select class="order-unit" aria-label="وحدة الكمية" onchange="orders[${index}].unit=this.value;renderCard();save()">
-              <option value="قنطار"${item.unit === "قنطار" ? " selected" : ""}>القنطار</option>
-              <option value="باليطة"${item.unit === "باليطة" ? " selected" : ""}>الباليطة</option>
-            </select>
             <div class="order-title">الطلبية الحالية</div>
             <input class="span2" aria-label="المنتج الحالي" placeholder="اسم المنتج" value="${esc(item.currentProduct)}" oninput="orders[${index}].currentProduct=this.value;renderCard();save()">
             <input aria-label="مواصفات الطلبية الحالية" placeholder="المواصفات" value="${esc(item.currentSpecs)}" oninput="orders[${index}].currentSpecs=this.value;renderCard();save()">
@@ -220,11 +213,11 @@
       const orderRows = orders.length ? orders.map(item => `<tr>
         <td><strong>${esc(item.machine || "-")}</strong></td>
         <td>${esc(item.currentProduct || "-")}<br><small>${esc(item.currentSpecs || "")}</small></td>
-        <td>${esc(item.currentRequired ? item.currentRequired + " " + (item.unit || "قنطار") : "-")}</td>
-        <td>${esc(item.currentProduced ? item.currentProduced + " " + (item.unit || "قنطار") : "-")}</td>
+        <td>${esc(item.currentRequired || "-")}</td>
+        <td>${esc(item.currentProduced || "-")}</td>
         <td>${esc(item.nextProduct || "-")}<br><small>${esc(item.nextSpecs || "")}</small></td>
-        <td>${esc(item.nextRequired ? item.nextRequired + " " + (item.unit || "قنطار") : "-")}</td>
-        <td>${esc(item.nextProduced ? item.nextProduced + " " + (item.unit || "قنطار") : "-")}</td>
+        <td>${esc(item.nextRequired || "-")}</td>
+        <td>${esc(item.nextProduced || "-")}</td>
       </tr>`).join("") : '<tr><td colspan="7">لا توجد طلبيات مسجلة</td></tr>';
       const taskRows = tasks.length ? tasks.map(task => `<li>${esc(task || "-")}</li>`).join("") : "<li>لا توجد تعليمات مسجلة</li>";
       document.getElementById("reportCard").innerHTML = `
@@ -260,7 +253,7 @@
     }
     function refresh() { renderCard(); save(); }
     function addMachine() { machines.push({name:"",status:"عاملة",observation:""}); renderEditors(); refresh(); }
-    function addOrder() { orders.push(normalizeOrder({machine:"",unit:"قنطار"})); renderEditors(); refresh(); }
+    function addOrder() { orders.push(normalizeOrder({machine:""})); renderEditors(); refresh(); }
     function addTask() { tasks.push(""); renderEditors(); refresh(); }
     function newReport() {
       if (!confirm("بدء تقرير جديد؟ سيُحذف التقرير المحفوظ على هذا الجهاز.")) return;

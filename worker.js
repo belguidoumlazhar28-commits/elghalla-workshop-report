@@ -73,7 +73,6 @@ function normalizeWorkshopOrders(report) {
     ...report,
     orders: report.orders.map(item => ({
       machine: typeof item.machine === "string" ? item.machine : "",
-      unit: item.unit === "باليطة" ? "باليطة" : "قنطار",
       currentProduct: typeof item.currentProduct === "string" ? item.currentProduct : (typeof item.product === "string" ? item.product : ""),
       currentSpecs: typeof item.currentSpecs === "string" ? item.currentSpecs : (typeof item.specs === "string" ? item.specs : ""),
       currentRequired: typeof item.currentRequired === "string" ? item.currentRequired : (typeof item.required === "string" ? item.required : ""),
@@ -96,7 +95,7 @@ function isWorkshopReport(report) {
     item && ["name", "status", "observation"].every(key => typeof item[key] === "string")) &&
     report.orders.every(item =>
       item && typeof item.machine === "string" && (
-        (["unit","currentProduct","currentSpecs","currentRequired","currentProduced","nextProduct","nextSpecs","nextRequired","nextProduced"].every(key => typeof item[key] === "string")) ||
+        (["currentProduct","currentSpecs","currentRequired","currentProduced","nextProduct","nextSpecs","nextRequired","nextProduced"].every(key => typeof item[key] === "string")) ||
         (["product","specs","required","pallets","produced"].every(key => typeof item[key] === "string"))
       )) &&
     report.tasks.every(item => typeof item === "string");
